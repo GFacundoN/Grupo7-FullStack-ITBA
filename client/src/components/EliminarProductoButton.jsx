@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext.jsx'
 import { eliminarProducto } from '../services/productosApi.js'
 
 // Pide confirmación, llama DELETE /api/productos/:id y vuelve al catálogo.
@@ -7,6 +8,7 @@ import { eliminarProducto } from '../services/productosApi.js'
 // ninguna lista en memoria: al volver ya no va a traer este producto.
 function EliminarProductoButton({ id, nombre }) {
   const navigate = useNavigate()
+  const { token, logout } = useAuth()
   const [eliminando, setEliminando] = useState(false)
   const [error, setError] = useState('')
 
@@ -19,9 +21,10 @@ function EliminarProductoButton({ id, nombre }) {
     setError('')
     setEliminando(true)
     try {
-      await eliminarProducto(id)
+      await eliminarProducto(id, token)
       navigate('/productos')
     } catch (error) {
+      if (error.status === 401) return logout()
       setError(error.message)
       setEliminando(false)
     }

@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import ProductForm from '../components/ProductForm.jsx'
+import { useAuth } from '../context/AuthContext.jsx'
 import { crearProducto } from '../services/productosApi.js'
 
 function CrearProducto() {
   const navigate = useNavigate()
+  const { token, logout } = useAuth()
   const [creado, setCreado] = useState(null)
 
   // Tras crear, se muestra la confirmación un instante y se redirige al detalle.
@@ -15,7 +17,12 @@ function CrearProducto() {
   }, [creado, navigate])
 
   async function guardar(datos) {
-    setCreado(await crearProducto(datos))
+    try {
+      setCreado(await crearProducto(datos, token))
+    } catch (error) {
+      if (error.status === 401) logout()
+      else throw error
+    }
   }
 
   return (
