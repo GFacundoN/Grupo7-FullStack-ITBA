@@ -13,6 +13,7 @@ import Perfil from './pages/Perfil.jsx'
 import ProductoDetalle from './pages/ProductoDetalle.jsx'
 import Productos from './pages/Productos.jsx'
 import Registro from './pages/Registro.jsx'
+import Carrito from './pages/Carrito.jsx'
 
 function App() {
   return (
@@ -43,8 +44,23 @@ function App() {
               </ProtectedRoute>
             }
           />
-          <Route path="/admin/crear-producto" element={<CrearProducto />} />
-          <Route path="/admin/editar-producto/:id" element={<EditarProducto />} />
+          <Route
+            path="/admin/crear-producto"
+            element={
+              <ProtectedRoute soloAdmin>
+                <CrearProducto />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/editar-producto/:id"
+            element={
+              <ProtectedRoute soloAdmin>
+                <EditarProducto />
+              </ProtectedRoute>
+            }
+          />
+          <Route path="/carrito" element={<Carrito />} />
           <Route path="*" element={<NoEncontrado />} />
         </Routes>
       </main>

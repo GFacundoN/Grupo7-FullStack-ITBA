@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react'
-import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 import { emailValido } from '../utils/emailValido.js'
 
-const MINIMO_PASSWORD = 6
+const MINIMO_NOMBRE = 2
+const MINIMO_PASSWORD = 8
 
 function Registro() {
   const { register, isAuthenticated, isLoading } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
   const [form, setForm] = useState({ nombre: '', email: '', password: '' })
   const [errores, setErrores] = useState({})
   const [errorServidor, setErrorServidor] = useState('')
@@ -16,9 +18,9 @@ function Registro() {
 
   useEffect(() => {
     if (!registrado) return
-    const temporizador = setTimeout(() => navigate('/login'), 1200)
+    const temporizador = setTimeout(() => navigate('/login', { state: location.state }), 1200)
     return () => clearTimeout(temporizador)
-  }, [registrado, navigate])
+  }, [registrado, navigate, location.state])
 
   function cambiar(evento) {
     const { name, value } = evento.target
@@ -30,6 +32,8 @@ function Registro() {
 
     if (form.nombre.trim() === '') {
       nuevos.nombre = 'El nombre es obligatorio.'
+    } else if (form.nombre.trim().length < MINIMO_NOMBRE) {
+      nuevos.nombre = `El nombre debe tener al menos ${MINIMO_NOMBRE} caracteres.`
     }
 
     if (form.email.trim() === '') {
@@ -142,7 +146,9 @@ function Registro() {
           </form>
 
           <p className="pagina-enlace">
-            ¿Ya tenés cuenta? <Link to="/login">Iniciá sesión</Link>
+            ¿Ya tenés cuenta? <Link to="/login" state={location.state}>
+              Iniciá sesión
+            </Link>
           </p>
         </>
       )}

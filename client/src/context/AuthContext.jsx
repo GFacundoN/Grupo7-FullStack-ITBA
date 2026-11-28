@@ -75,6 +75,7 @@ export function AuthProvider({ children }) {
         user,
         token,
         isAuthenticated: user !== null,
+        esAdmin: user?.rol === 'admin',
         isLoading,
         errorSesion,
         login,

@@ -1,6 +1,8 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
+const jwt = require("jsonwebtoken");
 const Product = require("../models/Product");
+const User = require("../models/User");
 const productos = require("../data/productos");
 const { app } = require("../server");
 const connectDB = require("../config/db");
@@ -82,13 +84,26 @@ test("HTTP: escritura valida los datos y responde 201, 400, 404 y 500 sin tocar 
   const server = app.listen(0, "127.0.0.1");
   await new Promise(resolve => server.once("listening", resolve));
   const base = `http://127.0.0.1:${server.address().port}/api/productos`;
-  const enviar = (metodo, ruta, cuerpo) => fetch(base + ruta, {
+  const secretoAnterior = process.env.JWT_SECRET;
+  const buscarUsuario = User.findById;
+  process.env.JWT_SECRET = "solo-para-tests-de-productos-sin-uso-en-produccion";
+  let rol = "admin";
+  User.findById = (_id) => ({ select: async () => ({ _id, nombre: "Admin", email: "admin@example.com", rol }) });
+  const token = jwt.sign({}, process.env.JWT_SECRET, { subject: "507f191e810c19729de860ea", expiresIn: "1h" });
+  const enviar = (metodo, ruta, cuerpo, conToken = true) => fetch(base + ruta, {
     method: metodo,
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...(conToken ? { Authorization: `Bearer ${token}` } : {}) },
     body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo)
   });
   const idValido = "507f1f77bcf86cd799439011";
   try {
+    for (const [metodo, ruta] of [["POST", ""], ["PUT", "/" + idValido], ["DELETE", "/" + idValido]]) {
+      assert.equal((await enviar(metodo, ruta, { nombre: "x", precio: 1 }, false)).status, 401);
+      rol = "cliente";
+      assert.equal((await enviar(metodo, ruta, { nombre: "x", precio: 1 })).status, 403);
+      rol = "admin";
+    }
+
     // Validaciones: no llegan a la base de datos.
     for (const cuerpo of [{}, { nombre: "x" }, { precio: 5 }, { nombre: " ", precio: 5 },
       { nombre: "x", precio: -1 }, { nombre: "x", precio: "abc" }, { nombre: "x", precio: 5, stock: 1.5 },
@@ -96,7 +111,7 @@ test("HTTP: escritura valida los datos y responde 201, 400, 404 y 500 sin tocar 
       { nombre: "x", precio: true }, { nombre: "x", precio: 5, stock: [] }, { nombre: "x", precio: 5, stock: "  " }]) {
       const r = await enviar("POST", "", cuerpo);
       assert.equal(r.status, 400);
-      assert.equal(typeof (await r.json()).error, "string");
+      assert.equal(typeof (await r.json()).message, "string");
     }
     assert.equal((await enviar("PUT", "/abc", { precio: 1 })).status, 400);
     assert.equal((await enviar("PUT", "/" + idValido, {})).status, 400);
@@ -127,6 +142,9 @@ test("HTTP: escritura valida los datos y responde 201, 400, 404 y 500 sin tocar 
     assert.ok(!texto.includes("secreto") && !texto.includes("mongodb"));
   } finally {
     Object.assign(Product, originales);
+    User.findById = buscarUsuario;
+    if (secretoAnterior === undefined) delete process.env.JWT_SECRET;
+    else process.env.JWT_SECRET = secretoAnterior;
     await new Promise(resolve => server.close(resolve));
   }
 });

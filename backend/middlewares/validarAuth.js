@@ -1,10 +1,12 @@
+const crearError = require("../utils/crearError");
+
 function emailValido(email) {
   return email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 }
 
 function validarRegistro(req, res, next) {
   const body = req.body;
-  const falla = (message) => res.status(400).json({ status: 400, error: "Bad Request", message });
+  const falla = (message) => next(crearError(400, message));
 
   if (body === null || typeof body !== "object" || Array.isArray(body)) {
     return falla("El cuerpo de la peticion debe ser un objeto JSON");
@@ -34,7 +36,7 @@ function validarRegistro(req, res, next) {
 
 function validarLogin(req, res, next) {
   const body = req.body;
-  const falla = (message) => res.status(400).json({ status: 400, error: "Bad Request", message });
+  const falla = (message) => next(crearError(400, message));
 
   if (body === null || typeof body !== "object" || Array.isArray(body)) {
     return falla("El cuerpo de la peticion debe ser un objeto JSON");

@@ -1,9 +1,9 @@
 # Autenticacion: contrato y requisitos antes de produccion
 
-POST /api/auth/register devuelve 201 con token y user (_id, nombre, email).
+POST /api/auth/register devuelve 201 con token y user (_id, nombre, email, rol).
 POST /api/auth/login devuelve 200 con la misma estructura token y user.
 GET /api/auth/me requiere Authorization: Bearer TOKEN y devuelve 200 con
-`{ user: { _id, nombre, email } }`, sin emitir un token nuevo ni consultar dos veces.
+`{ user: { _id, nombre, email, rol } }`, sin emitir un token nuevo ni consultar dos veces.
 Registro recibe `{ nombre, email, password }`; login recibe `{ email, password }`.
 Los tres endpoints construyen sus respuestas publicas explicitamente.
 Las respuestas exitosas incluyen Cache-Control: no-store; el middleware tambien
@@ -55,7 +55,7 @@ El middleware consulta una sola vez al usuario, con proyeccion _id, nombre y
 email, y construye exactamente:
 
 ```js
-req.user = { id: String(user._id), _id: String(user._id), nombre: user.nombre, email: user.email };
+req.user = { id: String(user._id), _id: String(user._id), nombre: user.nombre, email: user.email, rol: user.rol };
 ```
 
 id es el contrato para las futuras rutas de pedidos; _id conserva compatibilidad

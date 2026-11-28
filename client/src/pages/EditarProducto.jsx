@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import ProductForm from '../components/ProductForm.jsx'
+import { useAuth } from '../context/AuthContext.jsx'
 import { actualizarProducto, obtenerProducto } from '../services/productosApi.js'
 
 function EditarProducto() {
   const { id } = useParams()
   const navigate = useNavigate()
+  const { token, logout } = useAuth()
   const [producto, setProducto] = useState(null)
   const [estado, setEstado] = useState('cargando') // cargando | ok | noEncontrado | error
   const [guardado, setGuardado] = useState(false)
@@ -38,8 +40,13 @@ function EditarProducto() {
   }, [guardado, id, navigate])
 
   async function guardar(datos) {
-    await actualizarProducto(id, datos)
-    setGuardado(true)
+    try {
+      await actualizarProducto(id, datos, token)
+      setGuardado(true)
+    } catch (error) {
+      if (error.status === 401) logout()
+      else throw error
+    }
   }
 
   if (estado === 'cargando') {

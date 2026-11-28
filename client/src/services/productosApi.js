@@ -33,8 +33,15 @@ export function conBody(metodo, datos) {
   }
 }
 
+export function conSesion(token, opciones = {}) {
+  return { ...opciones, headers: { ...opciones.headers, Authorization: `Bearer ${token}` } }
+}
+
 export const obtenerProductos = () => pedir('/productos')
 export const obtenerProducto = (id) => pedir(`/productos/${id}`)
-export const crearProducto = (datos) => pedir('/productos', conBody('POST', datos))
-export const actualizarProducto = (id, datos) => pedir(`/productos/${id}`, conBody('PUT', datos))
-export const eliminarProducto = (id) => pedir(`/productos/${id}`, { method: 'DELETE' })
+export const crearProducto = (datos, token) =>
+  pedir('/productos', conSesion(token, conBody('POST', datos)))
+export const actualizarProducto = (id, datos, token) =>
+  pedir(`/productos/${id}`, conSesion(token, conBody('PUT', datos)))
+export const eliminarProducto = (id, token) =>
+  pedir(`/productos/${id}`, conSesion(token, { method: 'DELETE' }))

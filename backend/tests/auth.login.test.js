@@ -7,6 +7,7 @@ const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
 const { crearAuthRouter } = require("../routes/auth.routes");
+const errorHandler = require("../middlewares/errorHandler");
 const { validarLogin } = require("../middlewares/validarAuth");
 
 // Este archivo no carga .env ni utiliza una conexion a MongoDB.
@@ -50,6 +51,7 @@ beforeEach(async (t) => {
 async function servidorPrueba(t) {
   const app = express();
   app.use("/api/auth", crearAuthRouter());
+  app.use(errorHandler);
   const server = app.listen(0, "127.0.0.1");
   await once(server, "listening");
   t.after(() => new Promise((resolve, reject) => {
@@ -98,7 +100,7 @@ test("Login 200: normaliza email, selecciona password, compara bcrypt y entrega 
   assert.deepEqual(bcrypt.compare.mock.calls[0].arguments, [PASSWORD, await hashPromise]);
   assert.equal(await bcrypt.compare.mock.calls[0].result, true);
   assert.deepEqual(Object.keys(resultado.body).sort(), ["token", "user"]);
-  assert.deepEqual(resultado.body.user, { _id: String(ID), nombre: "Juan Perez", email: DATOS.email });
+  assert.deepEqual(resultado.body.user, { _id: String(ID), nombre: "Juan Perez", email: DATOS.email, rol: "cliente" });
   assert.equal(resultado.text.includes(PASSWORD), false);
   assert.equal(resultado.text.includes(await hashPromise), false);
   assert.equal(resultado.text.includes(TEST_SECRET), false);
@@ -223,7 +225,7 @@ test("Login devuelve solo datos publicos aunque el documento tenga atributos adi
   const login = await servidorPrueba(t);
   const resultado = await login({ ...DATOS, _id: "ajeno", role: "admin" });
   assert.equal(resultado.response.status, 200);
-  assert.deepEqual(Object.keys(resultado.body.user).sort(), ["_id", "email", "nombre"]);
+  assert.deepEqual(Object.keys(resultado.body.user).sort(), ["_id", "email", "nombre", "rol"]);
   assert.equal(resultado.text.includes(INTERNAL_DETAIL), false);
   assert.equal(resultado.text.includes(usuario.password), false);
 });

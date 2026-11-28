@@ -7,6 +7,7 @@ const jwt = require("jsonwebtoken");
 const User = require("../models/User");
 const { app } = require("../server");
 const { crearAuthRouter } = require("../routes/auth.routes");
+const errorHandler = require("../middlewares/errorHandler");
 const { generarToken } = require("../utils/jwt");
 
 // Exclusivo de pruebas: no se lee ni se imprime el secreto local.
@@ -41,6 +42,7 @@ async function servidorPrueba(t, aplicacion) {
     // Cada prueba tiene un store del limitador independiente.
     aplicacion.use("/api/auth", crearAuthRouter());
     aplicacion.get("/fuera", (req, res) => res.sendStatus(204));
+    aplicacion.use(errorHandler);
   }
   const server = aplicacion.listen(0, "127.0.0.1");
   await once(server, "listening");
@@ -92,7 +94,7 @@ test("Registro integrado: 201, normalizacion, hash de costo 12 y JWT publico con
   assert.match(enviado.password, /^\$2b\$12\$[./A-Za-z0-9]{53}$/);
   assert.equal(await bcrypt.compare(password, enviado.password), true);
   assert.equal(await bcrypt.compare(password.trim(), enviado.password), false);
-  assert.deepEqual(resultado.body.user, { _id: String(enviado._id), nombre: "Juan Perez", email: "juan@example.com" });
+  assert.deepEqual(resultado.body.user, { _id: String(enviado._id), nombre: "Juan Perez", email: "juan@example.com", rol: "cliente" });
   assert.equal(resultado.text.includes(password), false);
   assert.equal(resultado.text.includes(enviado.password), false);
 
@@ -178,7 +180,7 @@ test("Registro descarta role, _id, permisos y operadores antes de crear el usuar
   assert.equal(resultado.response.status, 201);
   const datos = crear.mock.calls[0].arguments[0];
   assert.deepEqual(Object.keys(datos).sort(), ["email", "nombre", "password"]);
-  assert.deepEqual(Object.keys(resultado.body.user).sort(), ["_id", "email", "nombre"]);
+  assert.deepEqual(Object.keys(resultado.body.user).sort(), ["_id", "email", "nombre", "rol"]);
   assert.notEqual(resultado.body.user._id, "no-autorizado");
 });
 

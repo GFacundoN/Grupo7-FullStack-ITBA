@@ -13,6 +13,7 @@ const User = require("../models/User");
 const Product = require("../models/Product");
 const { app } = require("../server"); // Carga .env; no ejecuta connectDB/startServer.
 const { crearAuthRouter } = require("../routes/auth.routes");
+const errorHandler = require("../middlewares/errorHandler");
 const { validarConfiguracionJWT } = require("../utils/jwt");
 const asegurarIndiceUsuarios = require("../utils/asegurarIndiceUsuarios");
 
@@ -127,7 +128,7 @@ async function verificarAuthMongo() {
   }
 
   function usuarioPublico(user) {
-    assert.deepEqual(Object.keys(user).sort(), ["_id", "email", "nombre"]);
+    assert.deepEqual(Object.keys(user).sort(), ["_id", "email", "nombre", "rol"]);
     assert.ok(mongoose.isObjectIdOrHexString(user._id));
   }
 
@@ -275,6 +276,7 @@ async function verificarAuthMongo() {
     await paso(15, async () => {
       const aislada = express();
       aislada.use("/api/auth", crearAuthRouter());
+      aislada.use(errorHandler);
       const origen = await servir(aislada);
       for (let i = 0; i < 10; i++) assert.equal((await login(emails.principal, "incorrecta", origen)).status, 401);
       assert.equal((await login(emails.principal, password, origen)).status, 429);
@@ -284,6 +286,7 @@ async function verificarAuthMongo() {
     await paso(16, async () => {
       const aislada = express();
       aislada.use("/api/auth", crearAuthRouter());
+      aislada.use(errorHandler);
       const origen = await servir(aislada);
       for (let i = 0; i < 10; i++) {
         assert.equal((await registrar(emails.bloqueado, { nombre: "x" }, origen)).status, 400);
