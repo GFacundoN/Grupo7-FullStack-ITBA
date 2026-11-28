@@ -1,13 +1,15 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 
 const CLAVE = 'carritoHermanosJota'
+const CANTIDAD_MAXIMA = 100
 
 const CarritoContext = createContext(null)
 
 function leerGuardado() {
   try {
     const guardado = JSON.parse(localStorage.getItem(CLAVE))
-    return Array.isArray(guardado) ? guardado : []
+    if (!Array.isArray(guardado)) return []
+    return guardado.map((item) => ({ ...item, productoId: item.productoId ?? item._id }))
   } catch {
     return []
   }
@@ -32,7 +34,7 @@ export function CarritoProvider({ children }) {
       if (existe) {
         return actuales.map((item) =>
           item._id === producto._id
-            ? { ...item, cantidad: item.cantidad + cantidad }
+            ? { ...item, cantidad: Math.min(item.cantidad + cantidad, CANTIDAD_MAXIMA) }
             : item,
         )
       }
@@ -53,7 +55,9 @@ export function CarritoProvider({ children }) {
     }
     setItems((actuales) =>
       actuales.map((item) =>
-        (item.productoId || item._id) === productoId ? { ...item, cantidad } : item,
+        (item.productoId || item._id) === productoId
+          ? { ...item, cantidad: Math.min(cantidad, CANTIDAD_MAXIMA) }
+          : item,
       ),
     )
   }

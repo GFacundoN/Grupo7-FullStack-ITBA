@@ -104,7 +104,9 @@ function Login() {
       </form>
 
       <p className="pagina-enlace">
-        ¿No tenés cuenta? <Link to="/registro">Registrate</Link>
+        ¿No tenés cuenta? <Link to="/registro" state={location.state}>
+          Registrate
+        </Link>
       </p>
     </div>
   )

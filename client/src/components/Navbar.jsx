@@ -4,7 +4,7 @@ import { useCarrito } from '../context/CarritoContext.jsx'
 
 function Navbar() {
   const { cantidadTotal } = useCarrito()
-  const { isAuthenticated, isLoading, logout } = useAuth()
+  const { isAuthenticated, esAdmin, isLoading, logout } = useAuth()
 
   return (
     <header className="header">
@@ -24,9 +24,11 @@ function Navbar() {
             <li>
               <NavLink to="/contacto">Contacto</NavLink>
             </li>
-            <li>
-              <NavLink to="/admin/crear-producto">Nuevo producto</NavLink>
-            </li>
+            {esAdmin && (
+              <li>
+                <NavLink to="/admin/crear-producto">Nuevo producto</NavLink>
+              </li>
+            )}
 
             {!isLoading &&
               (isAuthenticated ? (

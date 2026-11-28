@@ -7,7 +7,7 @@ import { rutaImagen } from '../utils/rutaImagen.js'
 
 function Carrito() {
   const navigate = useNavigate()
-  const { isAuthenticated, token } = useAuth()
+  const { isAuthenticated, token, logout } = useAuth()
   const {
     items,
     total,
@@ -43,6 +43,11 @@ function Carrito() {
       setPedidoConfirmado(pedidoCreado)
       vaciarCarrito()
     } catch (error) {
+      if (error.status === 401) {
+        logout()
+        navigate('/login', { state: { from: '/carrito' } })
+        return
+      }
       setErrorCompra(
         error.message || 'No se pudo procesar tu pedido. Intentá nuevamente.',
       )

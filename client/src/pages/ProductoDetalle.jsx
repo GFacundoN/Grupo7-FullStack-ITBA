@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import EliminarProductoButton from '../components/EliminarProductoButton.jsx'
+import { useAuth } from '../context/AuthContext.jsx'
 import { useCarrito } from '../context/CarritoContext.jsx'
 import { obtenerProducto } from '../services/productosApi.js'
 import { rutaImagen } from '../utils/rutaImagen.js'
@@ -8,6 +9,7 @@ import { rutaImagen } from '../utils/rutaImagen.js'
 function ProductoDetalle() {
   const { id } = useParams()
   const { agregarAlCarrito } = useCarrito()
+  const { esAdmin } = useAuth()
   const [producto, setProducto] = useState(null)
   const [estado, setEstado] = useState('cargando') // cargando | ok | noEncontrado | error
   const [agregado, setAgregado] = useState(false)
@@ -106,11 +108,15 @@ function ProductoDetalle() {
             {agregado ? '✓ Agregado' : 'Añadir al carrito'}
           </button>
 
-          <Link to={`/admin/editar-producto/${producto._id}`} className="boton-enlace">
-            Editar
-          </Link>
+          {esAdmin && (
+            <>
+              <Link to={`/admin/editar-producto/${producto._id}`} className="boton-enlace">
+                Editar
+              </Link>
 
-          <EliminarProductoButton id={producto._id} nombre={producto.nombre} />
+              <EliminarProductoButton id={producto._id} nombre={producto.nombre} />
+            </>
+          )}
         </div>
       </div>
     </section>

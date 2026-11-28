@@ -44,10 +44,24 @@ function App() {
               </ProtectedRoute>
             }
           />
-          <Route path="/admin/crear-producto" element={<CrearProducto />} />
-          <Route path="/admin/editar-producto/:id" element={<EditarProducto />} />
-          <Route path="*" element={<NoEncontrado />} />
+          <Route
+            path="/admin/crear-producto"
+            element={
+              <ProtectedRoute soloAdmin>
+                <CrearProducto />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/editar-producto/:id"
+            element={
+              <ProtectedRoute soloAdmin>
+                <EditarProducto />
+              </ProtectedRoute>
+            }
+          />
           <Route path="/carrito" element={<Carrito />} />
+          <Route path="*" element={<NoEncontrado />} />
         </Routes>
       </main>
 

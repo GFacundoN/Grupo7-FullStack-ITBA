@@ -1,8 +1,8 @@
 import { Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 
-function ProtectedRoute({ children }) {
-  const { isAuthenticated, isLoading, errorSesion, reintentarSesion } = useAuth()
+function ProtectedRoute({ children, soloAdmin = false }) {
+  const { isAuthenticated, esAdmin, isLoading, errorSesion, reintentarSesion } = useAuth()
   const location = useLocation()
 
   if (isLoading) {
@@ -10,7 +10,7 @@ function ProtectedRoute({ children }) {
   }
 
   if (isAuthenticated) {
-    return children
+    return soloAdmin && !esAdmin ? <Navigate to="/" replace /> : children
   }
 
   if (errorSesion) {
