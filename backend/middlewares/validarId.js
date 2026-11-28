@@ -1,7 +1,6 @@
 const mongoose = require("mongoose");
+const crearError = require("../utils/crearError");
 
-// Acepta el _id de MongoDB (24 hex) o el identificador numerico del catalogo
-// original, igual que GET /api/productos/:id. Deja el filtro en req.filtro.
 function validarId(req, res, next) {
   const { id } = req.params;
 
@@ -10,7 +9,7 @@ function validarId(req, res, next) {
   } else if (/^[1-9]\d*$/.test(id) && Number.isSafeInteger(Number(id))) {
     req.filtro = { id: Number(id) };
   } else {
-    return res.status(400).json({ error: "Identificador de producto invalido" });
+    return next(crearError(400, "Identificador de producto invalido"));
   }
 
   next();

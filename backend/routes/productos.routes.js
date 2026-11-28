@@ -1,44 +1,27 @@
 const express = require("express");
-const mongoose = require("mongoose");
-const Product = require("../models/Product");
+const validarId = require("../middlewares/validarId");
+const validarProducto = require("../middlewares/validarProducto");
+const { proteger } = require("../middlewares/auth");
+const soloAdmin = require("../middlewares/soloAdmin");
+const {
+  obtenerProductos,
+  obtenerProducto,
+  crearProducto,
+  actualizarProducto,
+  eliminarProducto
+} = require("../controllers/productos.controller");
 
 const router = express.Router();
 
-function databaseError(next) {
-  const error = new Error("No se pudo consultar el catalogo. Intente nuevamente mas tarde.");
-  error.status = 503;
-  next(error);
-}
+router
+  .route("/")
+  .get(obtenerProductos)
+  .post(proteger, soloAdmin, validarProducto(), crearProducto);
 
-router.get("/", async (req, res, next) => {
-  try {
-    const productos = await Product.find().select("-__v").sort({ id: 1 });
-    res.json(productos);
-  } catch {
-    databaseError(next);
-  }
-});
-
-router.get("/:id", async (req, res, next) => {
-  const { id } = req.params;
-  let filter;
-  if (mongoose.isObjectIdOrHexString(id)) {
-    filter = { _id: id };
-  } else if (/^[1-9]\d*$/.test(id) && Number.isSafeInteger(Number(id))) {
-    filter = { id: Number(id) };
-  } else {
-    return res.status(400).json({ error: "Identificador de producto invalido" });
-  }
-
-  try {
-    const producto = await Product.findOne(filter).select("-__v");
-    if (!producto) {
-      return res.status(404).json({ error: "Producto no encontrado" });
-    }
-    res.json(producto);
-  } catch {
-    databaseError(next);
-  }
-});
+router
+  .route("/:id")
+  .get(validarId, obtenerProducto)
+  .put(proteger, soloAdmin, validarId, validarProducto({ parcial: true }), actualizarProducto)
+  .delete(proteger, soloAdmin, validarId, eliminarProducto);
 
 module.exports = router;

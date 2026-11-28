@@ -1,26 +1,23 @@
+const crearError = require("../utils/crearError");
+
 const CAMPOS_TEXTO = ["nombre", "descripcion", "descripcionCorta", "categoria", "imagenUrl"];
 
-// Solo acepta numeros o textos numericos no vacios: Number([]) y Number("   ")
-// dan 0 y no deben pasar como valores validos.
 function aNumero(valor) {
   if (typeof valor === "number") return valor;
   if (typeof valor === "string" && valor.trim() !== "") return Number(valor);
   return NaN;
 }
 
-// Valida el body de POST/PUT y deja en req.datos solo los campos permitidos
-// (nunca _id ni id). En POST nombre y precio son obligatorios; en PUT alcanza
-// con enviar los campos que cambian.
 function validarProducto({ parcial = false } = {}) {
   return (req, res, next) => {
     const body = req.body;
 
     if (body === null || typeof body !== "object" || Array.isArray(body)) {
-      return res.status(400).json({ error: "El cuerpo de la peticion debe ser un objeto JSON" });
+      return next(crearError(400, "El cuerpo de la peticion debe ser un objeto JSON"));
     }
 
     const datos = {};
-    const falla = (mensaje) => res.status(400).json({ error: mensaje });
+    const falla = (mensaje) => next(crearError(400, mensaje));
 
     for (const campo of CAMPOS_TEXTO) {
       if (body[campo] === undefined) continue;
