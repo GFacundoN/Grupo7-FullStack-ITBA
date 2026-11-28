@@ -105,11 +105,14 @@ su documentación. Las pruebas del backend no sustituyen una revisión visual.
 
 ## Escritura (POST, PUT, DELETE)
 
-Están en `routes/productos.write.routes.js`, con `middlewares/validarId.js` y
-`middlewares/validarProducto.js`. POST responde 201 con el producto; PUT y DELETE
-aceptan `_id` o el `id` numérico. Datos inválidos: 400. Inexistente: 404. Fallo de
-la base de datos: 500 genérico, sin exponer el error original. Los errores usan
-el formato `{ "error": "mensaje" }`. El body nunca puede fijar `_id` ni `id`.
+Las rutas están en `routes/productos.routes.js` y la lógica en
+`controllers/productos.controller.js`. Requieren un JWT de un usuario con rol
+`admin`: sin token responden 401 y sin ese rol, 403. POST responde 201 con el
+producto; PUT y DELETE aceptan `_id` o el `id` numérico. Datos inválidos: 400.
+Inexistente: 404. Fallo de la base de datos: 500 genérico, sin exponer el error
+original. Los errores pasan por `errorHandler` y usan el formato
+`{ "status", "error", "message" }`. El body nunca puede fijar `_id` ni `id`.
+
 
 ## Resultado verificado y dependencias
 
