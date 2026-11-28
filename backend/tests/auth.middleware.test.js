@@ -9,6 +9,7 @@ const jwt = require("jsonwebtoken");
 const User = require("../models/User");
 const { proteger } = require("../middlewares/auth");
 const { crearAuthRouter } = require("../routes/auth.routes");
+const errorHandler = require("../middlewares/errorHandler");
 const { generarToken, verificarToken, ErrorConfiguracionJWT } = require("../utils/jwt");
 
 // Datos exclusivos de pruebas; este archivo no carga .env ni conecta a MongoDB.
@@ -64,6 +65,7 @@ async function servidorPrueba(t) {
   const siguiente = t.mock.fn((req, res) => res.json({ user: req.user }));
   // Ruta exclusiva del test para inspeccionar el contrato reutilizable del middleware.
   app.post("/protegida", express.json(), proteger, siguiente);
+  app.use(errorHandler);
   const server = app.listen(0, "127.0.0.1");
   await once(server, "listening");
   t.after(() => new Promise((resolve, reject) => {
@@ -121,11 +123,11 @@ test("GET /me acepta Bearer sin distinguir mayusculas, proyecta solo datos publi
     const resultado = await solicitar(undefined, { headers: { Authorization: `${esquema} ${token}` } });
     assert.equal(resultado.response.status, 200);
     assert.equal(resultado.response.headers.get("cache-control"), "no-store");
-    assert.deepEqual(resultado.body, { user: { _id: String(ID), nombre: "Juan Perez", email: "juan@example.com" } });
+    assert.deepEqual(resultado.body, { user: { _id: String(ID), nombre: "Juan Perez", email: "juan@example.com", rol: "cliente" } });
     assert.equal(User.collection.findOne.mock.callCount(), antes + 1);
     const llamada = User.collection.findOne.mock.calls[antes];
     assert.equal(String(llamada.arguments[0]._id), String(ID));
-    assert.deepEqual(llamada.arguments[1].projection, { _id: 1, nombre: 1, email: 1 });
+    assert.deepEqual(llamada.arguments[1].projection, { _id: 1, nombre: 1, email: 1, rol: 1 });
     assert.equal(resultado.text.includes(token), false);
     assert.equal(resultado.text.includes(await hashPromise), false);
   }
@@ -218,11 +220,11 @@ test("proteger construye req.user y descarta intentos de suplantacion de body/qu
     body: JSON.stringify({ userId: String(OTHER_ID), _id: String(OTHER_ID), user: { id: String(OTHER_ID) }, token: "ajeno" })
   });
   assert.equal(resultado.response.status, 200);
-  assert.deepEqual(resultado.body.user, { id: String(ID), _id: String(ID), nombre: "Juan Perez", email: "juan@example.com" });
+  assert.deepEqual(resultado.body.user, { id: String(ID), _id: String(ID), nombre: "Juan Perez", email: "juan@example.com", rol: "cliente" });
   assert.equal(siguiente.mock.callCount(), 1);
   const req = siguiente.mock.calls[0].arguments[0];
   assert.deepEqual(req.user, resultado.body.user);
-  assert.deepEqual(Object.keys(req.user).sort(), ["_id", "email", "id", "nombre"]);
+  assert.deepEqual(Object.keys(req.user).sort(), ["_id", "email", "id", "nombre", "rol"]);
   for (const prohibido of [token, await hashPromise, TEST_SECRET, INTERNAL_DETAIL]) {
     assert.equal(JSON.stringify(req.user).includes(prohibido), false);
   }
