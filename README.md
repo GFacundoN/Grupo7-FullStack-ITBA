@@ -1,16 +1,16 @@
 # Hermanos Jota — E-commerce de muebles artesanales
 
-Proyecto del curso Full Stack Developer (ITBA), Grupo 7. Aplicación **React + Express + MongoDB** para la mueblería "Hermanos Jota": catálogo, carrito, registro e inicio de sesión con JWT, pedidos asociados a cada usuario y administración de productos.
+Proyecto del curso Full Stack Developer (ITBA), Grupo 7. Aplicación **React + Express + MongoDB** para la mueblería Hermanos Jota, con catálogo, carrito, registro e inicio de sesión, historial de pedidos y administración de productos.
 
 ## Enlaces
 
 | | URL |
 |---|---|
-| **Frontend (Vercel/Netlify)** | https://client-neon-ten-45.vercel.app |
-| **Backend (Render)** | https://backend-grupo7-hstl.onrender.com |
-| Sitio estático Sprint 1 y 2 | https://gfacundon.github.io/Grupo7-FullStack-ITBA/index.html |
+| Frontend en Vercel | [Abrir Hermanos Jota](https://client-neon-ten-45.vercel.app/) |
+| API en Render | [Consultar el catálogo en JSON](https://backend-grupo7-hstl.onrender.com/api/productos) |
+| Sitio estático de los sprints 1 y 2 | [Abrir la versión original en GitHub Pages](https://gfacundon.github.io/Grupo7-FullStack-ITBA/legacy-sprint-1-2/) |
 
-> El backend está en el plan free de Render: si nadie lo usó en un rato "se duerme" y la primera petición puede tardar 30-50 segundos en responder mientras arranca de nuevo.
+> La primera consulta a la API puede tardar más después de un período de inactividad, mientras Render reactiva el servicio.
 
 ## Integrantes
 
@@ -19,14 +19,20 @@ Proyecto del curso Full Stack Developer (ITBA), Grupo 7. Aplicación **React + E
 | Niderhaus Franco | @franNider |
 | Ferreira German | @GermanFerreiraa |
 | Maximo Manicchio | @maxi919 |
-| Cingolani Lucio | @cingolanilucio29 |
 | Gandolfo Facundo Nicolas | @GFacundoN |
 
 ## Tecnologías
 
-- **Frontend:** React 19 con Vite, React Router DOM, Context API, CSS3 (Flexbox y media queries), fuentes Fraunces e Inter.
-- **Backend:** Node.js, Express 5, Mongoose, CORS, bcrypt, jsonwebtoken, express-rate-limit y express-async-handler.
-- **Base de datos:** MongoDB Atlas (base `hermanos_jota`, colecciones `products`, `users` y `orders`).
+- **Frontend** con React 19, Vite, React Router DOM, Context API, CSS adaptable y las fuentes Fraunces e Inter.
+- **Backend** con Node.js, Express 5 y Mongoose. Usa JWT para la sesión y bcrypt para el hash de contraseñas.
+- **Base de datos** MongoDB (`hermanos_jota`, con las colecciones `products`, `users` y `orders`).
+
+## Funcionalidades
+
+- El catálogo público muestra los productos y sus detalles. El carrito permite cambiar cantidades, quitar productos y ver subtotales, y se conserva en el navegador al recargar la página.
+- Para confirmar un pedido de demostración se requiere una sesión. La API calcula el total con los precios del catálogo, guarda el pedido y lo muestra en el historial de la cuenta.
+- Las cuentas con rol `admin` pueden crear, editar y eliminar productos. Las cuentas nuevas reciben el rol `cliente`.
+- El formulario de contacto valida los datos y muestra la confirmación en el navegador.
 
 ## Arquitectura
 
@@ -75,33 +81,37 @@ El backend sigue el patrón MVC: las rutas definen los endpoints y los middlewar
 | `/admin/crear-producto` | Alta de producto | Administrador |
 | `/admin/editar-producto/:id` | Edición de producto | Administrador |
 
-El JWT se guarda en `localStorage` y al abrir la app se valida con `/api/auth/me`. Si es inválido o venció, la sesión se cierra.
+El JWT se guarda en `localStorage` y la app lo valida con `GET /api/auth/me` al abrirse. Si la API rechaza el token, la app lo elimina. Si hay un problema de conexión, se puede reintentar la validación.
 
 ## Cómo ejecutarlo en local
 
-Requisitos: Node.js 20.19 o superior y una base MongoDB (Atlas o local).
+Necesitás Node.js 22.12 o posterior, npm y una instancia de MongoDB local o en Atlas. Ejecutá cada bloque desde la raíz del repositorio en una terminal distinta.
 
 ### 1. Backend (puerto 5000)
 
 ```bash
 cd backend
-npm install
-cp .env.example .env     # y completar MONGODB_URI, JWT_SECRET y JWT_EXPIRES_IN
-npm run seed             # carga el catálogo inicial (se puede repetir sin duplicar)
+npm ci
+```
+
+Copiá [`backend/.env.example`](backend/.env.example) como `backend/.env`. Completá `MONGODB_URI` y `JWT_SECRET`, y conservá `JWT_EXPIRES_IN=24h` o ajustá la duración. En PowerShell, desde `backend`, podés copiarlo con `Copy-Item .env.example .env`. Para generar una clave en cualquier terminal con Node.js, usá `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`.
+
+```bash
+npm run seed
 npm start
 ```
 
-Probá `http://localhost:5000/api/productos`.
+El seed carga los productos iniciales que falten y se puede repetir sin duplicarlos. Si ya tenés un catálogo, podés omitirlo. Comprobá la conexión en [el endpoint local del catálogo](http://localhost:5000/api/productos).
 
 ### 2. Frontend (puerto 5173)
 
 ```bash
 cd client
-npm install
+npm ci
 npm run dev
 ```
 
-Abrí `http://localhost:5173`.
+Abrí [la app local](http://localhost:5173). Si usás otro puerto u otra URL para el backend, ajustá `VITE_API_URL` en el cliente. Para generar la compilación de producción, ejecutá `npm run build` desde `client`.
 
 ### Pruebas del backend
 
@@ -110,33 +120,35 @@ cd backend
 npm test
 ```
 
+`npm test` ejecuta la suite sin una conexión real a MongoDB. Para las verificaciones con base de datos, `npm run test:atlas` comprueba el catálogo y puede cargar los productos iniciales que falten. `npm run test:auth:integration` prueba la autenticación con usuarios temporales. Ambos usan la conexión configurada en `MONGODB_URI`.
+
 ## Variables de entorno
 
 El archivo `.env` real **nunca se sube a GitHub** (está en `.gitignore`). En producción las variables se cargan en el panel de cada servicio.
 
-**Backend** (`backend/.env`, o variables de entorno en Render):
+### Backend (`backend/.env` o panel de Render)
 
 | Variable | Descripción |
 |---|---|
-| `MONGODB_URI` | URI de conexión de MongoDB Atlas (con usuario y clave) |
+| `MONGODB_URI` | URI de MongoDB. Para una instancia local, por ejemplo, `mongodb://127.0.0.1:27017/hermanos_jota`. En Atlas, usá la URI del clúster |
 | `JWT_SECRET` | Clave aleatoria de al menos 32 bytes para firmar los tokens. Obligatoria |
 | `JWT_EXPIRES_IN` | Duración del token, por ejemplo `24h`. Obligatoria |
 | `PORT` | Puerto HTTP. Opcional, por defecto `5000` (Render lo define solo) |
 | `CORS_ORIGIN` | URL del frontend permitida por CORS. Varias se separan con coma. Por defecto `http://localhost:5173`. En Render debe ser la URL del frontend publicado |
 
-**Frontend** (`client/.env`, o variables de entorno en Vercel/Netlify):
+### Frontend (`client/.env` o panel de Vercel)
 
 | Variable | Descripción |
 |---|---|
-| `VITE_API_URL` | URL base de la API, por ejemplo `https://tu-backend.onrender.com/api`. Por defecto `http://localhost:5000/api`. Nunca poner credenciales acá |
+| `VITE_API_URL` | URL pública base de la API, con `/api` y sin barra final. Por defecto `http://localhost:5000/api`. En Vercel, `https://backend-grupo7-hstl.onrender.com/api` |
 
 ## API
 
-Modelo `Product`: `nombre` (String, obligatorio), `descripcion` (String), `precio` (Number, obligatorio), `stock` (Number) e `imagenUrl` (String). También se conservan, como opcionales, `categoria`, `descripcionCorta`, `detalles` y `destacado` del catálogo original. MongoDB genera `_id`, que es el identificador a usar.
+En el modelo `Product`, `nombre` y `precio` son obligatorios. El catálogo también admite `descripcion`, `descripcionCorta`, `categoria`, `stock`, `imagenUrl`, `detalles` y `destacado`. En las rutas de productos, `:id` acepta el `_id` de MongoDB o el `id` numérico del catálogo. Para crear pedidos, usá el `_id` de MongoDB como `productoId`.
 
 | Método | Ruta | Respuesta |
 |---|---|---|
-| GET | `/api/productos` | Array de productos |
+| GET | `/api/productos` | Array de productos ordenados por `id` |
 | GET | `/api/productos/:id` | Un producto (`404` si no existe, `400` si el id es inválido) |
 | POST | `/api/productos` | Producto creado, estado `201` |
 | PUT | `/api/productos/:id` | Producto actualizado |
@@ -149,12 +161,12 @@ Crear, editar y eliminar requieren `Authorization: Bearer <token>` de un usuario
 | Método | Ruta | Sesión | Respuesta |
 |---|---|---|---|
 | POST | `/api/auth/register` | No | `201` con `{ token, user }`. Pide `nombre`, `email` y `password` (8 caracteres o más) |
-| POST | `/api/auth/login` | No | `{ token, user }` |
+| POST | `/api/auth/login` | No | `{ token, user }`. Pide `email` y `password` |
 | GET | `/api/auth/me` | Sí | `{ user }` |
 | POST | `/api/pedidos` | Sí | `201` con `{ pedido }`. Pide `{ "productos": [{ "productoId": "...", "cantidad": 2 }] }` |
-| GET | `/api/pedidos/mis-pedidos` | Sí | `{ pedidos }` del usuario del token |
+| GET | `/api/pedidos/mis-pedidos` | Sí | `{ pedidos }` del usuario del token, del más reciente al más antiguo |
 
-Las contraseñas se guardan hasheadas con bcrypt. En los pedidos el usuario sale del token y los precios y el total salen de MongoDB. Cada producto admite hasta 100 unidades por pedido.
+Las rutas privadas reciben `Authorization: Bearer <token>`. La API toma el usuario del token, consulta los precios en MongoDB y calcula el total. Cada producto admite hasta 100 unidades por pedido.
 
 ### Errores
 
@@ -169,21 +181,21 @@ curl -X POST http://localhost:5000/api/productos \
 
 ## Usuario administrador
 
-Los usuarios se registran como `cliente`. Para administrar el catálogo hay que registrarse y cambiar el rol a mano en MongoDB (Compass, Atlas o `mongosh`):
+Registrá una cuenta y cambiá su rol en la colección `users` de la base `hermanos_jota`. Desde `mongosh`, con esa base seleccionada, ejecutá lo siguiente.
 
 ```js
 db.users.updateOne({ email: "correo@del-admin.com" }, { $set: { rol: "admin" } })
 ```
 
-Después se cierra la sesión y se vuelve a ingresar.
+Volvé a iniciar sesión para que la interfaz lea el rol actualizado.
 
 ## Cómo probar el flujo completo
 
-1. Registrarse en `/registro` e iniciar sesión.
-2. Agregar productos al carrito y finalizar la compra desde `/carrito`.
-3. Ver el pedido en `/mis-pedidos`.
-4. Cerrar sesión y comprobar que `/perfil` y `/mis-pedidos` redirigen al login.
-5. Con un usuario administrador, crear, editar y eliminar un producto.
+1. Registrate en `/registro` e iniciá sesión con la cuenta creada.
+2. Agregá un producto, modificá la cantidad en `/carrito` y recargá para comprobar que el carrito se conserva.
+3. Finalizá la compra, comprobá que el carrito se vacíe y buscá el pedido en `/mis-pedidos`.
+4. Cerrá sesión y comprobá que `/perfil` y `/mis-pedidos` redirijan al inicio de sesión.
+5. En el entorno local, entrá con una cuenta de administración, creá un producto de prueba, editá sus datos y eliminalo.
 
 ## Flujo de trabajo en Git
 
